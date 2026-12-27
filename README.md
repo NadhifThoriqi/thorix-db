@@ -13,12 +13,47 @@ Satu paket, empat modul, satu set dependency opsional — bekerja di **SQLite, M
 
 ## Install
 
+Pilih satu: **dari GitHub** (paling mudah, tanpa clone) atau **dari folder lokal** (bila ingin mengedit kode).
+Jalankan di dalam venv yang sudah aktif. Kedua cara menyaratkan Python 3.11+.
+
+### A. Dari GitHub
+
+Butuh `git` terpasang di komputer.
+
 ```bash
+pip install "thorix-db[sqlite,fastapi] @ git+https://github.com/NadhifThoriqi/thorix-db.git"
+```
+
+Isi `[...]` sesuai kebutuhan: `sqlite`, `postgres`, `mysql`, `fastapi`, `io` (XLSX), atau `all` (semuanya).
+Tanda kutip wajib, karena `[` `]` dan `@` punya arti khusus di shell.
+
+| Tujuan | Perintah |
+|---|---|
+| Versi tertentu (tag, branch, atau commit) | tambahkan `@` di ujung URL: `...thorix-db.git@v0.1.0` |
+| Tanpa `git` terpasang | `pip install "thorix-db[sqlite] @ https://github.com/NadhifThoriqi/thorix-db/archive/refs/heads/main.zip"` |
+| Versi dependency persis yang diuji | `pip install -c https://raw.githubusercontent.com/NadhifThoriqi/thorix-db/main/constraints.txt "thorix-db[all] @ git+https://github.com/NadhifThoriqi/thorix-db.git"` |
+| Dicatat di `requirements.txt` | satu baris: `thorix-db[all] @ git+https://github.com/NadhifThoriqi/thorix-db.git@v0.1.0` |
+| Dicatat di `pyproject.toml` proyek lain | `dependencies = ["thorix-db[all] @ git+https://github.com/NadhifThoriqi/thorix-db.git@v0.1.0"]` |
+| Memperbarui ke commit terbaru | `pip install --force-reinstall --no-deps "thorix-db @ git+https://github.com/NadhifThoriqi/thorix-db.git"` |
+| Mencopot | `pip uninstall thorix-db` |
+
+> **Memperbarui:** selama nomor versi di `pyproject.toml` masih `0.1.0`, `pip install --upgrade` biasa menganggap
+> tidak ada yang baru dan **tidak** mengambil kode terbaru. Pakai `--force-reinstall --no-deps` seperti di tabel,
+> atau naikkan nomor versi dan beri tag baru setiap kali ada perubahan (`git tag v0.1.1 && git push origin v0.1.1`).
+> Memakai tag (`@v0.1.0`) juga menjaga proyek lain tidak ikut berubah saat Anda mengedit library.
+
+### B. Dari folder lokal
+
+```bash
+git clone https://github.com/NadhifThoriqi/thorix-db.git
+cd thorix-db
 pip install -e ".[sqlite,fastapi,io]"      # pilih driver sesuai kebutuhan
 pip install -e ".[postgres]"               # asyncpg
 pip install -e ".[mysql]"                  # aiomysql
 pip install -e ".[all,dev]"                # semuanya + alat tes
 ```
+
+Mode `-e` (editable): perubahan pada kode di folder ini langsung berlaku tanpa pasang ulang.
 
 `crud` dan `audit` tidak butuh dependency tambahan, jadi tidak ada extra `[crud]`.
 

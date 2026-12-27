@@ -1,5 +1,29 @@
-*.zip
-*.db
+# Rahasia — JANGAN PERNAH di-commit (berisi password database)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environment
+.venv/
 venv/
-examples/
-tests/
+
+# Cache alat bantu
+.pytest_cache/
+.ruff_cache/
+.pyright/
+
+# Database lokal hasil menjalankan contoh/tes
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+
+# Berkas buatan sendiri
+*.zip
