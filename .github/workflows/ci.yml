@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14" }
+      - run: pip install -c constraints.txt -e ".[all,dev]"
+      - run: pyright src
+      - run: ruff check src
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14" }
+      - run: pip install build
+      - run: python -m build
+      - name: Smoke test wheel (di luar folder sumber)
+        run: |
+          python -m venv /tmp/v && /tmp/v/bin/pip install dist/*.whl
+          cd /tmp && /tmp/v/bin/python -c "import thorix_db, importlib.resources as r; assert r.files('thorix_db').joinpath('py.typed').is_file(); print(thorix_db.__version__)"
+
+  sqlite:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
+        deps: [pinned, latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python }}" }
+      - name: Install (versi di constraints.txt)
+        if: matrix.deps == 'pinned'
+        run: pip install -c constraints.txt -e ".[all,dev]"
+      - name: Install (versi terbaru, deteksi dini perubahan upstream)
+        if: matrix.deps == 'latest'
+        run: pip install -e ".[all,dev]"
+      - run: pytest -q
+
+  servers:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        deps: [pinned, latest]
+        db: [postgres16, mariadb11, mysql84]
+        include:
+          - { db: postgres16, url: "postgresql://thorix:thorix@127.0.0.1:5432/thorix_test" }
+          - { db: mariadb11,  url: "mariadb://thorix:thorix@127.0.0.1:3307/thorix_test" }
+          - { db: mysql84,    url: "mysql://thorix:thorix@127.0.0.1:3308/thorix_test" }
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: thorix, POSTGRES_PASSWORD: thorix, POSTGRES_DB: thorix_test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U thorix" --health-interval 5s --health-timeout 5s --health-retries 10
+      mariadb:
+        image: mariadb:11
+        env: { MARIADB_USER: thorix, MARIADB_PASSWORD: thorix, MARIADB_ROOT_PASSWORD: root, MARIADB_DATABASE: thorix_test }
+        ports: ["3307:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 15
+      mysql:
+        image: mysql:8.4
+        env: { MYSQL_USER: thorix, MYSQL_PASSWORD: thorix, MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: thorix_test }
+        ports: ["3308:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot" --health-interval 5s --health-timeout 5s --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14" }
+      - name: Install (versi di constraints.txt)
+        if: matrix.deps == 'pinned'
+        run: pip install -c constraints.txt -e ".[all,dev]"
+      - name: Install (versi terbaru)
+        if: matrix.deps == 'latest'
+        run: pip install -e ".[all,dev]"
+      - run: pytest -q
+        env:
+          THORIX_TEST_DB_URL: ${{ matrix.url }}

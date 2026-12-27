@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "thorix-db"
+version = "0.1.0"
+description = "Toolkit backend async-first & type-safe: session factory multi-engine, generic CRUD repository, export/import tabel, audit log + soft delete."
+readme = "README.md"
+requires-python = ">=3.11"
+classifiers = [
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Framework :: FastAPI",
+    "Typing :: Typed",
+]
+dependencies = [
+    "sqlmodel>=0.0.51",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+]
+
+[project.optional-dependencies]
+sqlite = ["aiosqlite>=0.22.1"]
+postgres = ["asyncpg>=0.32.0"]
+mysql = ["aiomysql>=0.3.2"]
+fastapi = ["fastapi>=0.168.3"]
+io = ["openpyxl>=3.1.5"]
+all = ["aiosqlite>=0.22.1", "asyncpg>=0.32.0", "aiomysql>=0.3.2", "fastapi>=0.168.3", "openpyxl>=3.1.5"]
+dev = ["pytest>=9.2.0", "pytest-asyncio>=1.5.0", "httpx>=0.29.0", "pyright", "ruff", "thorix-db[all]"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/thorix_db"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.pyright]
+include = ["src"]
+typeCheckingMode = "strict"
+pythonVersion = "3.11"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "UP", "SIM", "BLE", "PIE", "PYI", "RUF"]
+ignore = ["E501", "RUF001", "RUF002", "RUF003"]  # E501: panjang baris diurus formatter; RUF00x: teks Indonesia/em-dash
