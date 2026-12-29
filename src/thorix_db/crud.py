@@ -185,7 +185,13 @@ class CRUDRepository(Generic[ModelT, CreateT, UpdateT]):
                 items = [self._coerce(name, x) for x in raw]
                 conds.append(c.in_(items) if op == "in" else c.not_in(items))
             elif op == "isnull":
-                flag = TypeAdapter(bool).validate_python(value)
+                try:
+                    flag = TypeAdapter(bool).validate_python(value)
+                except ValidationError as exc:
+                    raise InvalidQueryError(
+                        f"Nilai filter isnull untuk '{name}' harus boolean.",
+                        detail={"field": name},
+                    ) from exc
                 conds.append(c.is_(None) if flag else c.is_not(None))
             elif op == "like":
                 conds.append(c.like(str(value)))

@@ -176,8 +176,23 @@ def _jsonable(v: Any) -> Any:
     return str(v)
 
 
-def _excluded(obj: AuditedMixin) -> frozenset[str]:
-    return type(obj).__audit_exclude__
+_SENSITIVE_AUDIT_MARKERS = (
+    "password",
+    "passwd",
+    "secret",
+    "token",
+    "hash",
+    "salt",
+    "api_key",
+    "apikey",
+)
+
+
+def _is_excluded(obj: AuditedMixin, key: str) -> bool:
+    if key in type(obj).__audit_exclude__:
+        return True
+    low = key.lower()
+    return any(m in low for m in _SENSITIVE_AUDIT_MARKERS)
 
 
 def _table_name(obj: AuditedMixin) -> str:
@@ -192,19 +207,19 @@ def _record_id(obj: AuditedMixin) -> str:
 
 def _snapshot(obj: AuditedMixin) -> dict[str, Any]:
     state = sa_inspect(obj)
-    skip = _excluded(obj)
     return {
-        a.key: _jsonable(getattr(obj, a.key)) for a in state.mapper.column_attrs if a.key not in skip
+        a.key: _jsonable(getattr(obj, a.key))
+        for a in state.mapper.column_attrs
+        if not _is_excluded(obj, a.key)
     }
 
 
 def _changes(obj: AuditedMixin) -> tuple[dict[str, Any], dict[str, Any]]:
     state = sa_inspect(obj)
-    skip = _excluded(obj)
     old: dict[str, Any] = {}
     new: dict[str, Any] = {}
     for attr in state.mapper.column_attrs:
-        if attr.key in skip:
+        if _is_excluded(obj, attr.key):
             continue
         hist = state.attrs[attr.key].history
         if hist.has_changes():

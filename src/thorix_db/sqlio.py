@@ -103,6 +103,8 @@ def _csv_cell(v: Any) -> Any:
         return json.dumps(v, ensure_ascii=False, default=_json_default)
     if isinstance(v, Enum):
         return v.value
+    if isinstance(v, str) and v.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return f"'{v}"
     return v
 
 
